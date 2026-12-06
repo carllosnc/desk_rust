@@ -4,8 +4,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
+    /// English.
     #[default]
     En,
+    /// Portuguese.
     Pt,
 }
 
@@ -27,10 +29,33 @@ impl Language {
     }
 }
 
+/// Preferred UI color theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    /// Dark theme (default).
+    #[default]
+    Dark,
+    /// Light theme.
+    Light,
+}
+
+impl ThemeMode {
+    /// Toggles between dark and light theme modes.
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+}
+
 /// Static application metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppInfo {
+    /// Human-readable application name.
     pub name: &'static str,
+    /// Semantic version string from Cargo metadata.
     pub version: &'static str,
 }
 
@@ -46,8 +71,11 @@ impl Default for AppInfo {
 /// Core domain state independent of the UI toolkit.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AppState {
+    /// Static application metadata.
     pub info: AppInfo,
+    /// Sample interactive counter value.
     pub counter: i64,
+    /// Active UI language.
     pub language: Language,
 }
 

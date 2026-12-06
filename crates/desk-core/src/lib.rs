@@ -2,8 +2,12 @@
 //!
 //! This crate is strictly UI-agnostic and must never depend on `gpui` or OS windowing crates.
 
+#![warn(missing_docs)]
+
+/// Domain error types and `Result` alias.
 pub mod error;
+/// Core application state and language primitives.
 pub mod state;
 
 pub use error::{DeskError, Result};
-pub use state::{AppInfo, AppState, Language};
+pub use state::{AppInfo, AppState, Language, ThemeMode};

@@ -45,6 +45,19 @@ jobs:
       - name: Run Clippy lints
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Check architecture boundaries and file size limits
+        run: |
+          oversized=$(find crates -name '*.rs' -exec awk 'END { if (NR > 500) print FILENAME ": " NR " lines" }' {} \;)
+          if [ -n "$oversized" ]; then
+            echo "Files exceeding 500 lines:"
+            echo "$oversized"
+            exit 1
+          fi
+          if grep -E '^\s*gpui\b' crates/desk-core/Cargo.toml crates/desk-shared/Cargo.toml; then
+            echo "Architecture violation: desk-core and desk-shared must not depend on gpui."
+            exit 1
+          fi
+
   test:
     name: Build & Test (${{ matrix.os }})
     strategy:
@@ -82,3 +95,15 @@ jobs:
 
       - name: Run workspace tests
         run: cargo test --workspace
+
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Audit Cargo dependencies
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

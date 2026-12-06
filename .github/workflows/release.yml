@@ -140,3 +140,41 @@ jobs:
             dist/*.tar.gz.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-macos:
+    name: Package macOS (Universal/Native)
+    needs: [validate]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        run: cargo build --release -p desk-app
+
+      - name: Prepare macOS archive
+        run: |
+          TAG_NAME="${{ inputs.tag_name || github.ref_name }}"
+          ARCH=$(uname -m)
+          DIST_DIR="dist"
+          BUNDLE="desk-rust-${TAG_NAME}-macos-${ARCH}"
+          mkdir -p "${DIST_DIR}/${BUNDLE}"
+          cp target/release/desk_rust "${DIST_DIR}/${BUNDLE}/desk_rust"
+          cp README.md "${DIST_DIR}/${BUNDLE}/"
+          cp LICENSE "${DIST_DIR}/${BUNDLE}/"
+          tar -czf "${DIST_DIR}/${BUNDLE}.tar.gz" -C "${DIST_DIR}" "${BUNDLE}"
+          cd "${DIST_DIR}"
+          shasum -a 256 "${BUNDLE}.tar.gz" > "${BUNDLE}.tar.gz.sha256"
+
+      - name: Upload macOS Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          files: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

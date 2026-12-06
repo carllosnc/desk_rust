@@ -2,74 +2,79 @@
 
 mod actions;
 mod assets;
+#[allow(dead_code)]
+mod components;
 mod keybindings;
+mod logging;
 mod theme;
 
-use desk_core::AppState;
-use desk_shared::{AppSettings, SettingsStore, Strings};
+use std::time::Duration;
+
+use desk_shared::{AppSettings, SettingsStore};
 use gpui::{
-    App, AppContext, Application, Bounds, Context, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, TitlebarOptions,
-    Window, WindowBounds, WindowOptions, div, img, px, size,
+    App, AppContext, Application, Bounds, Context, FocusHandle, Focusable, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, Point, Render, Size, Styled, Subscription,
+    Task, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, size,
 };
 use tracing::{error, warn};
-use tracing_subscriber::EnvFilter;
 
-use crate::actions::{Decrement, Increment, QuitApp, ResetCounter, ToggleLanguage};
-use crate::assets::{
-    DeskAssets, ICON_GLOBE, ICON_MINUS, ICON_PLUS, ICON_ROTATE_CCW, ICON_SPARKLES, IMG_ICON,
-    MONO_FONT_FAMILY, UI_FONT_FAMILY, icon,
-};
+use crate::actions::QuitApp;
+use crate::assets::{DeskAssets, UI_FONT_FAMILY};
+
+const BOUNDS_SAVE_DEBOUNCE: Duration = Duration::from_millis(350);
 
 struct DeskApp {
-    state: AppState,
     settings_store: SettingsStore,
     settings: AppSettings,
     focus_handle: FocusHandle,
+    _bounds_sub: Subscription,
+    save_task: Option<Task<()>>,
 }
 
 impl DeskApp {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let settings_store = SettingsStore::default_location();
-        let settings = settings_store.load();
-        let state = AppState {
-            language: settings.language,
-            ..Default::default()
-        };
+        Self::with_store(SettingsStore::default_location(), window, cx)
+    }
 
+    fn with_store(
+        settings_store: SettingsStore,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let settings = settings_store.load();
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window);
 
+        let bounds_sub = cx.observe_window_bounds(window, |this, window, cx| {
+            let bounds = window.bounds();
+            this.settings.window_x = Some(f32::from(bounds.origin.x));
+            this.settings.window_y = Some(f32::from(bounds.origin.y));
+            this.settings.window_width = f32::from(bounds.size.width).max(480.0);
+            this.settings.window_height = f32::from(bounds.size.height).max(360.0);
+            this.schedule_settings_save(cx);
+        });
+
         Self {
-            state,
             settings_store,
             settings,
             focus_handle,
+            _bounds_sub: bounds_sub,
+            save_task: None,
         }
     }
 
-    fn on_increment(&mut self, _: &Increment, _: &mut Window, cx: &mut Context<Self>) {
-        self.state.increment();
-        cx.notify();
-    }
+    fn schedule_settings_save(&mut self, cx: &mut Context<Self>) {
+        let store = self.settings_store.clone();
+        let snapshot = self.settings.clone();
+        let executor = cx.background_executor().clone();
 
-    fn on_decrement(&mut self, _: &Decrement, _: &mut Window, cx: &mut Context<Self>) {
-        self.state.decrement();
-        cx.notify();
-    }
-
-    fn on_reset(&mut self, _: &ResetCounter, _: &mut Window, cx: &mut Context<Self>) {
-        self.state.reset_counter();
-        cx.notify();
-    }
-
-    fn on_toggle_language(&mut self, _: &ToggleLanguage, _: &mut Window, cx: &mut Context<Self>) {
-        self.state.language = self.state.language.toggle();
-        self.settings.language = self.state.language;
-        if let Err(err) = self.settings_store.save(&self.settings) {
-            warn!("Failed to persist settings: {err}");
-        }
-        cx.notify();
+        self.save_task = Some(cx.spawn(async move |_, _| {
+            executor.timer(BOUNDS_SAVE_DEBOUNCE).await;
+            let result = executor.spawn(async move { store.save(&snapshot) }).await;
+            if let Err(err) = result {
+                warn!("Failed to persist window settings: {err}");
+            }
+        }));
     }
 
     fn on_quit(&mut self, _: &QuitApp, _: &mut Window, cx: &mut Context<Self>) {
@@ -85,227 +90,47 @@ impl Focusable for DeskApp {
 
 impl Render for DeskApp {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let strings = Strings::for_language(self.state.language);
-
         div()
             .id("desk-root")
             .track_focus(&self.focus_handle)
-            .on_action(cx.listener(Self::on_increment))
-            .on_action(cx.listener(Self::on_decrement))
-            .on_action(cx.listener(Self::on_reset))
-            .on_action(cx.listener(Self::on_toggle_language))
             .on_action(cx.listener(Self::on_quit))
             .size_full()
             .flex()
-            .flex_col()
             .items_center()
             .justify_center()
-            .gap_6()
-            .p_8()
-            .bg(theme::bg_base())
+            .bg(theme::bg_oled_black())
             .text_color(theme::text_primary())
             .font_family(UI_FONT_FAMILY)
             .child(
                 div()
-                    .w(px(520.0))
-                    .flex()
-                    .flex_col()
-                    .gap_6()
-                    .p_6()
-                    .rounded(theme::radius_lg())
-                    .bg(theme::surface_low())
-                    .border_1()
-                    .border_color(theme::border_subtle())
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_3()
-                                    .child(img(IMG_ICON).size(px(40.0)).rounded(theme::radius_md()))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .flex_col()
-                                            .child(
-                                                div()
-                                                    .flex()
-                                                    .items_center()
-                                                    .gap_2()
-                                                    .text_xl()
-                                                    .font_weight(gpui::FontWeight::BOLD)
-                                                    .child(strings.app_title)
-                                                    .child(
-                                                        div()
-                                                            .px_2()
-                                                            .py_0p5()
-                                                            .rounded(px(6.0))
-                                                            .bg(theme::surface_med())
-                                                            .text_xs()
-                                                            .font_family(MONO_FONT_FAMILY)
-                                                            .text_color(theme::accent())
-                                                            .child(format!(
-                                                                "v{}",
-                                                                self.state.info.version
-                                                            )),
-                                                    ),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .text_color(theme::text_secondary())
-                                                    .child(strings.subtitle),
-                                            ),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .id("btn-language")
-                                    .cursor_pointer()
-                                    .flex()
-                                    .items_center()
-                                    .gap_1p5()
-                                    .px_3()
-                                    .py_1p5()
-                                    .rounded(theme::radius_md())
-                                    .bg(theme::surface_med())
-                                    .hover(|s| s.bg(theme::surface_high()))
-                                    .text_xs()
-                                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.on_toggle_language(&ToggleLanguage, window, cx);
-                                    }))
-                                    .child(icon(ICON_GLOBE, 14.0, theme::text_secondary()))
-                                    .child(format!(
-                                        "{}: {}",
-                                        strings.language_label,
-                                        self.state.language.code()
-                                    )),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .gap_4()
-                            .p_6()
-                            .rounded(theme::radius_md())
-                            .bg(theme::bg_base())
-                            .border_1()
-                            .border_color(theme::border_subtle())
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .text_xs()
-                                    .text_color(theme::text_secondary())
-                                    .child(icon(ICON_SPARKLES, 14.0, theme::accent()))
-                                    .child(strings.counter_label),
-                            )
-                            .child(
-                                div()
-                                    .text_3xl()
-                                    .font_weight(gpui::FontWeight::BOLD)
-                                    .font_family(MONO_FONT_FAMILY)
-                                    .text_color(theme::accent())
-                                    .child(self.state.counter.to_string()),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .child(
-                                        div()
-                                            .id("btn-dec")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::surface_med())
-                                            .hover(|s| s.bg(theme::surface_high()))
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_decrement(&Decrement, window, cx);
-                                            }))
-                                            .child(icon(ICON_MINUS, 14.0, theme::text_primary()))
-                                            .child(strings.decrement),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("btn-inc")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::accent())
-                                            .text_color(theme::text_on_accent())
-                                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_increment(&Increment, window, cx);
-                                            }))
-                                            .child(icon(ICON_PLUS, 14.0, theme::text_on_accent()))
-                                            .child(strings.increment),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("btn-reset")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::surface_med())
-                                            .hover(|s| s.bg(theme::surface_high()))
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_reset(&ResetCounter, window, cx);
-                                            }))
-                                            .child(icon(
-                                                ICON_ROTATE_CCW,
-                                                14.0,
-                                                theme::text_secondary(),
-                                            ))
-                                            .child(strings.reset),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme::text_muted())
-                            .text_center()
-                            .child(strings.shortcuts_hint),
-                    ),
+                    .text_2xl()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child("Hello, World!"),
             )
     }
 }
 
+fn initial_window_bounds(settings: &AppSettings, cx: &App) -> Bounds<gpui::Pixels> {
+    let width = settings.window_width.max(480.0);
+    let height = settings.window_height.max(360.0);
+    let win_size = size(px(width), px(height));
+
+    match (settings.window_x, settings.window_y) {
+        (Some(x), Some(y)) => Bounds {
+            origin: Point::new(px(x), px(y)),
+            size: Size {
+                width: win_size.width,
+                height: win_size.height,
+            },
+        },
+        _ => Bounds::centered(None, win_size, cx),
+    }
+}
+
 fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
-        .init();
+    let _log_guard = logging::init_logging();
 
     let settings = SettingsStore::default_location().load();
-    let width = settings.window_width.max(480) as f32;
-    let height = settings.window_height.max(360) as f32;
 
     Application::new()
         .with_assets(DeskAssets)
@@ -313,7 +138,7 @@ fn main() {
             assets::register_fonts(cx);
             keybindings::register_keybindings(cx);
 
-            let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+            let bounds = initial_window_bounds(&settings, cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
@@ -332,4 +157,28 @@ fn main() {
                 cx.quit();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::TestAppContext;
+
+    #[gpui::test]
+    fn headless_window_initializes_with_temp_store(cx: &mut TestAppContext) {
+        let temp_path =
+            std::env::temp_dir().join(format!("desk_rust_gpui_test_{}.toml", std::process::id()));
+        let store = SettingsStore::at_path(&temp_path);
+
+        let window = cx.add_window(|window, cx| DeskApp::with_store(store, window, cx));
+
+        window
+            .read_with(cx, |app, _| {
+                assert_eq!(app.settings.window_width, 960.0);
+                assert_eq!(app.settings.window_height, 640.0);
+            })
+            .expect("window should be readable");
+
+        let _ = std::fs::remove_file(&temp_path);
+    }
 }
