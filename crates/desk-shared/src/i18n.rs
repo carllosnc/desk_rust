@@ -1,0 +1,57 @@
+use desk_core::Language;
+
+/// Localized UI strings for a given [`Language`].
+#[derive(Debug, Clone, Copy)]
+pub struct Strings {
+    pub app_title: &'static str,
+    pub subtitle: &'static str,
+    pub counter_label: &'static str,
+    pub increment: &'static str,
+    pub decrement: &'static str,
+    pub reset: &'static str,
+    pub language_label: &'static str,
+    pub shortcuts_hint: &'static str,
+}
+
+impl Strings {
+    /// Returns the static string table for the requested language.
+    pub fn for_language(lang: Language) -> Self {
+        match lang {
+            Language::En => Self {
+                app_title: "Desk Rust",
+                subtitle: "Native GPU-accelerated desktop base with Rust & GPUI",
+                counter_label: "Interactive State Counter",
+                increment: "Increment",
+                decrement: "Decrement",
+                reset: "Reset",
+                language_label: "Language",
+                shortcuts_hint: "Shortcuts: + / - to update, R to reset, L to switch language",
+            },
+            Language::Pt => Self {
+                app_title: "Desk Rust",
+                subtitle: "Base nativa acelerada por GPU com Rust & GPUI",
+                counter_label: "Contador de Estado Interativo",
+                increment: "Incrementar",
+                decrement: "Decrementar",
+                reset: "Zerar",
+                language_label: "Idioma",
+                shortcuts_hint: "Atalhos: + / - para alterar, R para zerar, L para trocar idioma",
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strings_exist_for_all_languages() {
+        let en = Strings::for_language(Language::En);
+        let pt = Strings::for_language(Language::Pt);
+
+        assert!(!en.subtitle.is_empty());
+        assert!(!pt.subtitle.is_empty());
+        assert_ne!(en.increment, pt.increment);
+    }
+}

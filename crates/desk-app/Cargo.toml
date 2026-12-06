@@ -1,0 +1,23 @@
+[package]
+name = "desk-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "desk_rust"
+path = "src/main.rs"
+
+[dependencies]
+desk-core.workspace = true
+desk-shared.workspace = true
+gpui.workspace = true
+smallvec.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource.workspace = true

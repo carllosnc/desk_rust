@@ -1,0 +1,154 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use desk_core::{DeskError, Language, Result};
+use serde::{Deserialize, Serialize};
+use tracing::{debug, warn};
+
+const APP_DIR_NAME: &str = "desk_rust";
+const SETTINGS_FILE_NAME: &str = "settings.toml";
+
+/// Persistent user preferences stored as TOML.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppSettings {
+    pub language: Language,
+    pub window_width: u32,
+    pub window_height: u32,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            language: Language::En,
+            window_width: 960,
+            window_height: 640,
+        }
+    }
+}
+
+/// Manages loading and saving [`AppSettings`] to a TOML file on disk.
+#[derive(Debug, Clone)]
+pub struct SettingsStore {
+    path: PathBuf,
+}
+
+impl SettingsStore {
+    /// Creates a store targeting the OS standard config directory.
+    pub fn default_location() -> Self {
+        let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+        Self::at_path(base.join(APP_DIR_NAME).join(SETTINGS_FILE_NAME))
+    }
+
+    /// Creates a store targeting a specific file path (useful for tests).
+    pub fn at_path(path: impl Into<PathBuf>) -> Self {
+        Self { path: path.into() }
+    }
+
+    /// Returns the underlying configuration file path.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Loads settings from disk, returning [`AppSettings::default()`] if the file does not exist.
+    pub fn load(&self) -> AppSettings {
+        if !self.path.exists() {
+            debug!(path = %self.path.display(), "Settings file not found, using defaults");
+            return AppSettings::default();
+        }
+
+        match fs::read_to_string(&self.path) {
+            Ok(contents) => match toml::from_str::<AppSettings>(&contents) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    warn!(
+                        path = %self.path.display(),
+                        error = %err,
+                        "Failed to parse settings TOML; falling back to defaults"
+                    );
+                    AppSettings::default()
+                }
+            },
+            Err(err) => {
+                warn!(
+                    path = %self.path.display(),
+                    error = %err,
+                    "Failed to read settings file; falling back to defaults"
+                );
+                AppSettings::default()
+            }
+        }
+    }
+
+    /// Persists settings to disk, creating parent directories if needed.
+    pub fn save(&self, settings: &AppSettings) -> Result<()> {
+        if let Some(parent) = self.path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent)?;
+        }
+
+        let serialized = toml::to_string_pretty(settings)
+            .map_err(|err| DeskError::Serialization(err.to_string()))?;
+        fs::write(&self.path, serialized)?;
+        debug!(path = %self.path.display(), "Saved settings");
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_settings_path(name: &str) -> PathBuf {
+        let unique = format!(
+            "desk_rust_test_{}_{}_{}.toml",
+            name,
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        );
+        std::env::temp_dir().join("desk_rust_tests").join(unique)
+    }
+
+    #[test]
+    fn load_missing_returns_defaults() {
+        let path = temp_settings_path("missing");
+        let store = SettingsStore::at_path(&path);
+        assert_eq!(store.load(), AppSettings::default());
+    }
+
+    #[test]
+    fn save_and_load_round_trip() {
+        let path = temp_settings_path("round_trip");
+        let store = SettingsStore::at_path(&path);
+
+        let custom = AppSettings {
+            language: Language::Pt,
+            window_width: 1280,
+            window_height: 720,
+        };
+
+        store.save(&custom).expect("save should succeed");
+        let loaded = store.load();
+        assert_eq!(loaded, custom);
+
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn corrupted_toml_falls_back_to_defaults() {
+        let path = temp_settings_path("corrupted");
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).expect("create temp dir");
+        }
+        fs::write(&path, "not = [valid toml").expect("write invalid toml");
+
+        let store = SettingsStore::at_path(&path);
+        assert_eq!(store.load(), AppSettings::default());
+
+        let _ = fs::remove_file(&path);
+    }
+}

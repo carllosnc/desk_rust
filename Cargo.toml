@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/desk-core",
+    "crates/desk-shared",
+    "crates/desk-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Desk Rust Contributors"]
+
+[workspace.dependencies]
+desk-core = { path = "crates/desk-core" }
+desk-shared = { path = "crates/desk-shared" }
+gpui = "0.2.2"
+smallvec = "1.13"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+dirs = "6.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+winresource = "0.1"
+
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.build-override]
+opt-level = 0
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+all = "warn"

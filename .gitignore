@@ -1,0 +1,19 @@
+# Rust / Cargo
+/target/
+/dist/
+**/*.rs.bk
+*.pdb
+
+# Native dependencies / local binaries
+/vendor/
+*.dll
+*.so
+*.so.*
+*.dylib
+*.7z
+
+# OS / IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
