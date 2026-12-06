@@ -47,7 +47,7 @@ jobs:
 
       - name: Check architecture boundaries and file size limits
         run: |
-          oversized=$(find crates -name '*.rs' -exec awk 'END { if (NR > 500) print FILENAME ": " NR " lines" }' {} +)
+          oversized=$(find crates -name '*.rs' -exec awk 'END { if (NR > 500) print FILENAME ": " NR " lines" }' {} \;)
           if [ -n "$oversized" ]; then
             echo "Files exceeding 500 lines:"
             echo "$oversized"
