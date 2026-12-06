@@ -29,6 +29,27 @@ impl Language {
     }
 }
 
+/// Preferred UI color theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    /// Dark theme (default).
+    #[default]
+    Dark,
+    /// Light theme.
+    Light,
+}
+
+impl ThemeMode {
+    /// Toggles between dark and light theme modes.
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+}
+
 /// Static application metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppInfo {

@@ -9,23 +9,32 @@ const APP_DIR_NAME: &str = "desk_rust";
 const SETTINGS_FILE_NAME: &str = "settings.toml";
 
 /// Persistent user preferences stored as TOML.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
     /// Preferred UI language.
     pub language: Language,
+    /// Preferred color theme.
+    pub theme: desk_core::ThemeMode,
+    /// Saved window X position in logical pixels.
+    pub window_x: Option<f32>,
+    /// Saved window Y position in logical pixels.
+    pub window_y: Option<f32>,
     /// Saved window width in logical pixels.
-    pub window_width: u32,
+    pub window_width: f32,
     /// Saved window height in logical pixels.
-    pub window_height: u32,
+    pub window_height: f32,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             language: Language::En,
-            window_width: 960,
-            window_height: 640,
+            theme: desk_core::ThemeMode::Dark,
+            window_x: None,
+            window_y: None,
+            window_width: 960.0,
+            window_height: 640.0,
         }
     }
 }
@@ -130,8 +139,11 @@ mod tests {
 
         let custom = AppSettings {
             language: Language::Pt,
-            window_width: 1280,
-            window_height: 720,
+            theme: desk_core::ThemeMode::Light,
+            window_x: Some(120.0),
+            window_y: Some(80.0),
+            window_width: 1280.0,
+            window_height: 720.0,
         };
 
         store.save(&custom).expect("save should succeed");

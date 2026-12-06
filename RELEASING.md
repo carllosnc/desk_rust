@@ -128,9 +128,11 @@ Pushing the tag triggers `.github/workflows/release.yml`:
 1. **Quality Gate (`validate`)**: Runs `cargo fmt`, `cargo clippy`, and `cargo test` on Ubuntu.
 2. **Windows Matrix (`release-windows`)**: Builds optimized release binaries with LTO, packages `.zip`, compiles the Inno Setup installer, and uploads Windows artifacts.
 3. **Linux Matrix (`release-linux`)**: Builds release binaries and packages `.tar.gz` for Linux x86_64.
-4. **Release Verification**:
-   Verify all 6 release assets on GitHub Releases:
+4. **macOS Matrix (`release-macos`)**: Builds release binaries and packages `.tar.gz` for macOS.
+5. **Release Verification**:
+   Verify all 8 release assets on GitHub Releases:
    - `desk-rust-vX.Y.Z-windows-x86_64-setup.exe` + `.sha256`
    - `desk-rust-vX.Y.Z-windows-x86_64.zip` + `.sha256`
    - `desk-rust-vX.Y.Z-linux-x86_64.tar.gz` + `.sha256`
-5. **Publish**: Edit the GitHub Release notes to paste the relevant entry from `CHANGELOG.md` and publish.
+   - `desk-rust-vX.Y.Z-macos-<arch>.tar.gz` + `.sha256`
+6. **Publish**: Edit the GitHub Release notes to paste the relevant entry from `CHANGELOG.md` and publish.

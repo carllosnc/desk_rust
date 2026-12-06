@@ -10,4 +10,4 @@ pub mod error;
 pub mod state;
 
 pub use error::{DeskError, Result};
-pub use state::{AppInfo, AppState, Language};
+pub use state::{AppInfo, AppState, Language, ThemeMode};
