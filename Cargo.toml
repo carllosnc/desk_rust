@@ -10,7 +10,6 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-authors = ["Desk Rust Contributors"]
 
 [workspace.dependencies]
 desk-core = { path = "crates/desk-core" }
