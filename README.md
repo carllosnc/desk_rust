@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="Desk Rust" width="80" height="80" />
+<img src="assets/logo.png" alt="Desk Rust" width="120" />
 
 # Desk Rust
 
@@ -9,7 +9,6 @@
 </p>
 
 [![CI](https://github.com/carllosnc/desk_rust/actions/workflows/ci.yml/badge.svg)](https://github.com/carllosnc/desk_rust/actions/workflows/ci.yml)
-[![Release](https://github.com/carllosnc/desk_rust/actions/workflows/release.yml/badge.svg)](https://github.com/carllosnc/desk_rust/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-2024%20edition-orange.svg)](Cargo.toml)
 [![GPUI](https://img.shields.io/badge/GPUI-0.2.2-2fe50b.svg)](Cargo.toml)
