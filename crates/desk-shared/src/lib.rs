@@ -1,6 +1,10 @@
 //! Shared infrastructure for Desk Rust: persistent settings and localization.
 
+#![warn(missing_docs)]
+
+/// Localized UI string tables.
 pub mod i18n;
+/// Persistent TOML settings management.
 pub mod settings;
 
 pub use i18n::Strings;

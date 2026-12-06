@@ -3,13 +3,21 @@ use desk_core::Language;
 /// Localized UI strings for a given [`Language`].
 #[derive(Debug, Clone, Copy)]
 pub struct Strings {
+    /// Window and header title.
     pub app_title: &'static str,
+    /// Subtitle shown under the header title.
     pub subtitle: &'static str,
+    /// Section title for the sample counter card.
     pub counter_label: &'static str,
+    /// Label for the increment action button.
     pub increment: &'static str,
+    /// Label for the decrement action button.
     pub decrement: &'static str,
+    /// Label for the reset action button.
     pub reset: &'static str,
+    /// Prefix label for the language switcher button.
     pub language_label: &'static str,
+    /// Footer hint listing available keyboard shortcuts.
     pub shortcuts_hint: &'static str,
 }
 

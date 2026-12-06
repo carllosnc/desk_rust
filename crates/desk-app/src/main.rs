@@ -2,6 +2,7 @@
 
 mod actions;
 mod assets;
+mod components;
 mod keybindings;
 mod theme;
 
@@ -20,6 +21,7 @@ use crate::assets::{
     DeskAssets, ICON_GLOBE, ICON_MINUS, ICON_PLUS, ICON_ROTATE_CCW, ICON_SPARKLES, IMG_ICON,
     MONO_FONT_FAMILY, UI_FONT_FAMILY, icon,
 };
+use crate::components::{ButtonVariant, action_button};
 
 struct DeskApp {
     state: AppState,
@@ -221,68 +223,33 @@ impl Render for DeskApp {
                                     .flex()
                                     .items_center()
                                     .gap_2()
-                                    .child(
-                                        div()
-                                            .id("btn-dec")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::surface_med())
-                                            .hover(|s| s.bg(theme::surface_high()))
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_decrement(&Decrement, window, cx);
-                                            }))
-                                            .child(icon(ICON_MINUS, 14.0, theme::text_primary()))
-                                            .child(strings.decrement),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("btn-inc")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::accent())
-                                            .text_color(theme::text_on_accent())
-                                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_increment(&Increment, window, cx);
-                                            }))
-                                            .child(icon(ICON_PLUS, 14.0, theme::text_on_accent()))
-                                            .child(strings.increment),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("btn-reset")
-                                            .cursor_pointer()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1p5()
-                                            .px_3()
-                                            .py_2()
-                                            .rounded(theme::radius_md())
-                                            .bg(theme::surface_med())
-                                            .hover(|s| s.bg(theme::surface_high()))
-                                            .text_sm()
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.on_reset(&ResetCounter, window, cx);
-                                            }))
-                                            .child(icon(
-                                                ICON_ROTATE_CCW,
-                                                14.0,
-                                                theme::text_secondary(),
-                                            ))
-                                            .child(strings.reset),
-                                    ),
+                                    .child(action_button(
+                                        "btn-dec",
+                                        strings.decrement,
+                                        ICON_MINUS,
+                                        ButtonVariant::Secondary,
+                                        cx.listener(|this, _, window, cx| {
+                                            this.on_decrement(&Decrement, window, cx);
+                                        }),
+                                    ))
+                                    .child(action_button(
+                                        "btn-inc",
+                                        strings.increment,
+                                        ICON_PLUS,
+                                        ButtonVariant::Primary,
+                                        cx.listener(|this, _, window, cx| {
+                                            this.on_increment(&Increment, window, cx);
+                                        }),
+                                    ))
+                                    .child(action_button(
+                                        "btn-reset",
+                                        strings.reset,
+                                        ICON_ROTATE_CCW,
+                                        ButtonVariant::Secondary,
+                                        cx.listener(|this, _, window, cx| {
+                                            this.on_reset(&ResetCounter, window, cx);
+                                        }),
+                                    )),
                             ),
                     )
                     .child(

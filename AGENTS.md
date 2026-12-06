@@ -65,6 +65,9 @@ cargo fmt --all
 # Run Clippy with warnings treated as errors (strict CI requirement)
 cargo clippy --workspace --all-targets -- -D warnings
 
+# Run all quality, test, file-size, and boundary checks in one command (Windows)
+powershell -ExecutionPolicy Bypass -File ./scripts/check.ps1
+
 # Run the GUI application
 cargo run -p desk-app
 ```
@@ -75,15 +78,35 @@ cargo run -p desk-app
 
 - **Rust Edition**: `2024`.
 - **Workspace Dependencies**: Declare shared dependencies in root `Cargo.toml` under `[workspace.dependencies]` and reference them in member crates with `{ workspace = true }`.
+- **Documentation**: `desk-core` and `desk-shared` enable `#![warn(missing_docs)]`. Document all `pub` types, fields, variants, and functions concisely.
 - **Error Handling**:
   - Use `thiserror` for library error definitions (`DeskError`).
   - Do not use `unwrap()` or `expect()` in runtime code or within the UI render loop.
 - **Logging**:
   - Use `tracing` (`info!`, `warn!`, `debug!`, `error!`). Avoid raw `println!` in library crates.
 - **Modularity & File Size (200–500 Lines Rule)**:
-  - Keep `.rs` source files focused and under **500 lines**. Split large views or components into dedicated submodules.
+  - Keep `.rs` source files focused and under **500 lines** (enforced by CI and `scripts/check.ps1`). Split large views or components into dedicated submodules.
 - **Unsafe Code**:
   - Avoid `unsafe` unless strictly required for FFI/OS integration. Every `unsafe` block must include a `// SAFETY: <justification>` comment.
   - The workspace warns on `unsafe_op_in_unsafe_fn`.
 - **Cross-Platform Compatibility**:
   - Always use `std::path::Path` / `PathBuf` instead of hardcoded `/` or `\` separators.
+
+---
+
+## 5. How to Extend (Recipes)
+
+Follow these established patterns when adding features:
+
+1. **New Action & Keybinding**:
+   - Declare the action in `crates/desk-app/src/actions.rs` inside `actions!(desk_app, [...])`.
+   - Bind the shortcut in `crates/desk-app/src/keybindings.rs`.
+   - Handle it in the view via `.on_action(cx.listener(Self::on_my_action))`.
+2. **New Reusable UI Component**:
+   - Add a focused module under `crates/desk-app/src/components/` (see `components/button.rs`), export it in `components/mod.rs`, and style exclusively with tokens from `theme.rs`.
+3. **New Persistent Setting & Localization**:
+   - Add the field with a sensible default to `AppSettings` in `crates/desk-shared/src/settings.rs` (`#[serde(default)]` preserves backwards compatibility).
+   - Add localized labels to `Strings` in `crates/desk-shared/src/i18n.rs` for both `Language::En` and `Language::Pt`.
+4. **New Embedded SVG Icon**:
+   - Define `pub const ICON_NAME: &str = "icons/name.svg";` and add its inline `<svg ...>` markup to `embedded_svg()` in `crates/desk-app/src/assets.rs`.
+   - Render it with `assets::icon(ICON_NAME, size_px, color)`.

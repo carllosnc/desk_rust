@@ -12,8 +12,11 @@ const SETTINGS_FILE_NAME: &str = "settings.toml";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
+    /// Preferred UI language.
     pub language: Language,
+    /// Saved window width in logical pixels.
     pub window_width: u32,
+    /// Saved window height in logical pixels.
     pub window_height: u32,
 }
 
